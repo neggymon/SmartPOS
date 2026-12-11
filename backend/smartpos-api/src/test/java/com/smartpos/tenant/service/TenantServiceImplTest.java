@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -18,11 +19,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class TenantEntityServiceImplTest {
+class TenantServiceImplTest {
 
     @Mock
     private TenantRepository tenantRepository;
@@ -45,10 +45,10 @@ class TenantEntityServiceImplTest {
         saved.setEmail(request.email());
         saved.setPhoneNumber(request.phone());
 
-        when(tenantRepository.save(any(TenantEntity.class))).thenReturn(saved);
+        when(tenantRepository.saveAndFlush(any(TenantEntity.class))).thenReturn(saved);
 
         assertEquals("acme", tenantService.create(request).slug());
-        verify(tenantRepository).save(any(TenantEntity.class));
+        verify(tenantRepository).saveAndFlush(any(TenantEntity.class));
     }
 
     @Test
@@ -56,6 +56,26 @@ class TenantEntityServiceImplTest {
         CreateTenantRequest request = new CreateTenantRequest(
                 "Acme", "acme", "admin@acme.example", null, null);
         when(tenantRepository.existsBySlug("acme")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> tenantService.create(request));
+    }
+
+    @Test
+    void createRejectsDuplicateEmail() {
+        CreateTenantRequest request = new CreateTenantRequest(
+                "Acme", "acme", "admin@acme.example", null, null);
+        when(tenantRepository.existsByEmail("admin@acme.example")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> tenantService.create(request));
+        verify(tenantRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void createTranslatesDatabaseConstraintViolationToDuplicate() {
+        CreateTenantRequest request = new CreateTenantRequest(
+                "Acme", "acme", "admin@acme.example", null, null);
+        when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_tenants_slug"));
 
         assertThrows(DuplicateResourceException.class, () -> tenantService.create(request));
     }

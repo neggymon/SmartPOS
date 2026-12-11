@@ -1,6 +1,5 @@
 package com.smartpos.tenant.controller;
 
-import com.smartpos.tenant.controller.TenantController;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
 import com.smartpos.common.exception.GlobalExceptionHandler;
@@ -24,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
-class TenantEntityControllerTest {
+class TenantControllerTest {
 
     @Mock
     private TenantService tenantService;

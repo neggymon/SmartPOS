@@ -2,16 +2,15 @@ package com.smartpos.tenant.repository;
 
 import com.smartpos.tenant.entity.TenantEntity;
 import com.smartpos.tenant.entity.TenantStatus;
-import com.smartpos.tenant.repository.TenantRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
-class TenantEntityRepositoryTest {
+class TenantRepositoryTest {
 
     @Autowired
     private TenantRepository tenantRepository;
@@ -30,5 +29,22 @@ class TenantEntityRepositoryTest {
         assertTrue(saved.getId() != null);
         assertEquals(saved.getId(), tenantRepository.findBySlug("acme").orElseThrow().getId());
         assertEquals(saved.getId(), tenantRepository.findByEmail("admin@acme.example").orElseThrow().getId());
+    }
+
+    @Test
+    void databaseRejectsDuplicateSlug() {
+        tenantRepository.saveAndFlush(newTenant("acme", "a@acme.example"));
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> tenantRepository.saveAndFlush(newTenant("acme", "b@acme.example")));
+    }
+
+    private TenantEntity newTenant(String slug, String email) {
+        TenantEntity t = new TenantEntity();
+        t.setName("Acme");
+        t.setSlug(slug);
+        t.setEmail(email);
+        t.setStatus(TenantStatus.ACTIVE);
+        return t;
     }
 }

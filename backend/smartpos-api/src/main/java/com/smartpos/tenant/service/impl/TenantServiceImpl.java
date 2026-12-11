@@ -9,6 +9,7 @@ import com.smartpos.common.exception.DuplicateResourceException;
 import com.smartpos.common.exception.ResourceNotFoundException;
 import com.smartpos.tenant.repository.TenantRepository;
 import com.smartpos.tenant.service.TenantService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +31,19 @@ public class TenantServiceImpl implements TenantService {
     public TenantResponse create(CreateTenantRequest request) {
         validateUniqueCreate(request.slug(), request.email());
 
-        TenantEntity tenantEntity = new TenantEntity();
-        tenantEntity.setName(request.name());
-        tenantEntity.setSlug(request.slug());
-        tenantEntity.setEmail(request.email());
-        tenantEntity.setPhoneNumber(request.phone());
-        tenantEntity.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
+        TenantEntity tenant = new TenantEntity();
+        tenant.setName(request.name());
+        tenant.setSlug(request.slug());
+        tenant.setEmail(request.email());
+        tenant.setPhoneNumber(request.phone());
+        tenant.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
 
-        return toResponse(tenantRepository.save(tenantEntity));
+        try {
+            return toResponse(tenantRepository.saveAndFlush(tenant));
+        } catch (DataIntegrityViolationException ex) {
+            // Lost a race with a concurrent request: the DB unique constraint is the real guard.
+            throw new DuplicateResourceException("Tenant slug or email already exists");
+        }
     }
 
     @Override
@@ -70,7 +76,12 @@ public class TenantServiceImpl implements TenantService {
         tenantEntity.setPhoneNumber(request.phone());
         tenantEntity.setStatus(request.status());
 
-        return toResponse(tenantRepository.save(tenantEntity));
+        try {
+            return toResponse(tenantRepository.saveAndFlush(tenantEntity));
+        } catch (DataIntegrityViolationException ex) {
+            // Lost a race with a concurrent request: the DB unique constraint is the real guard.
+            throw new DuplicateResourceException("Tenant slug or email already exists");
+        }
     }
 
     @Override
