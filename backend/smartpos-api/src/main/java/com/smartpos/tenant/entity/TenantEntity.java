@@ -15,7 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -40,23 +40,23 @@ public class TenantEntity {
     private String email;
 
     @Column(name = "phone", length = 30)
-    private String phoneNumber;
+    private String phone;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private TenantStatus status = TenantStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdDate;
+    private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updateDate;
+    private Instant updatedAt;
 
     @PrePersist
     void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
-        createdDate = now;
-        updateDate = now;
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
         if (status == null) {
             status = TenantStatus.ACTIVE;
         }
@@ -64,7 +64,7 @@ public class TenantEntity {
 
     @PreUpdate
     void onUpdate() {
-        updateDate = LocalDateTime.now();
+        updatedAt = Instant.now();
     }
 }
 

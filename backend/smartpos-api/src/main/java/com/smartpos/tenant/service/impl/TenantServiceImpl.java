@@ -35,7 +35,7 @@ public class TenantServiceImpl implements TenantService {
         tenant.setName(request.name());
         tenant.setSlug(request.slug());
         tenant.setEmail(request.email());
-        tenant.setPhoneNumber(request.phone());
+        tenant.setPhone(request.phone());
         tenant.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
 
         try {
@@ -73,7 +73,7 @@ public class TenantServiceImpl implements TenantService {
         tenantEntity.setName(request.name());
         tenantEntity.setSlug(request.slug());
         tenantEntity.setEmail(request.email());
-        tenantEntity.setPhoneNumber(request.phone());
+        tenantEntity.setPhone(request.phone());
         tenantEntity.setStatus(request.status());
 
         try {
@@ -110,10 +110,10 @@ public class TenantServiceImpl implements TenantService {
                 tenantEntity.getName(),
                 tenantEntity.getSlug(),
                 tenantEntity.getEmail(),
-                tenantEntity.getPhoneNumber(),
+                tenantEntity.getPhone(),
                 tenantEntity.getStatus(),
-                tenantEntity.getCreatedDate(),
-                tenantEntity.getUpdateDate()
+                tenantEntity.getCreatedAt(),
+                tenantEntity.getUpdatedAt()
         );
     }
 }

@@ -2,7 +2,7 @@ package com.smartpos.tenant.dto.response;
 
 import com.smartpos.tenant.entity.TenantStatus;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public record TenantResponse(
@@ -12,7 +12,7 @@ public record TenantResponse(
         String email,
         String phone,
         TenantStatus status,
-        LocalDateTime createdDate,
-        LocalDateTime updateDate
+        Instant createdAt,
+        Instant updatedAt
 ) {
 }

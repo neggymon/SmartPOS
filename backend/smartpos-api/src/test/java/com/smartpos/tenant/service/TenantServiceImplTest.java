@@ -43,7 +43,7 @@ class TenantServiceImplTest {
         saved.setName(request.name());
         saved.setSlug(request.slug());
         saved.setEmail(request.email());
-        saved.setPhoneNumber(request.phone());
+        saved.setPhone(request.phone());
 
         when(tenantRepository.saveAndFlush(any(TenantEntity.class))).thenReturn(saved);
 
