@@ -1,4 +1,4 @@
-package com.smartpos.exception;
+package com.smartpos.common.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
     public ResourceNotFoundException(String message) {

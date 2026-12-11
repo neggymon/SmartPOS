@@ -1,6 +1,6 @@
-package com.smartpos.dto;
+package com.smartpos.tenant.dto.response;
 
-import com.smartpos.entity.TenantStatus;
+import com.smartpos.tenant.entity.TenantStatus;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package com.smartpos.entity;
+package com.smartpos.tenant.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Entity
 @Table(name = "tenants")
-public class Tenant {
+public class TenantEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

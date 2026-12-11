@@ -1,9 +1,10 @@
-package com.smartpos.controller;
+package com.smartpos.tenant.controller;
 
-import com.smartpos.dto.CreateTenantRequest;
-import com.smartpos.dto.TenantResponse;
-import com.smartpos.exception.GlobalExceptionHandler;
-import com.smartpos.service.TenantService;
+import com.smartpos.tenant.controller.TenantController;
+import com.smartpos.tenant.dto.request.CreateTenantRequest;
+import com.smartpos.tenant.dto.response.TenantResponse;
+import com.smartpos.common.exception.GlobalExceptionHandler;
+import com.smartpos.tenant.service.TenantService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
-class TenantControllerTest {
+class TenantEntityControllerTest {
 
     @Mock
     private TenantService tenantService;

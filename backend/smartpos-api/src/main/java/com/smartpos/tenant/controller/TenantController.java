@@ -1,9 +1,9 @@
-package com.smartpos.controller;
+package com.smartpos.tenant.controller;
 
-import com.smartpos.dto.CreateTenantRequest;
-import com.smartpos.dto.TenantResponse;
-import com.smartpos.dto.UpdateTenantRequest;
-import com.smartpos.service.TenantService;
+import com.smartpos.tenant.dto.request.CreateTenantRequest;
+import com.smartpos.tenant.dto.response.TenantResponse;
+import com.smartpos.tenant.dto.request.UpdateTenantRequest;
+import com.smartpos.tenant.service.TenantService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

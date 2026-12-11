@@ -1,4 +1,4 @@
-package com.smartpos.entity;
+package com.smartpos.tenant.entity;
 
 public enum TenantStatus {
     ACTIVE,

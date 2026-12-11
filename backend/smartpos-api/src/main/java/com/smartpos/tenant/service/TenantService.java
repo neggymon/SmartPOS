@@ -1,8 +1,8 @@
-package com.smartpos.service;
+package com.smartpos.tenant.service;
 
-import com.smartpos.dto.CreateTenantRequest;
-import com.smartpos.dto.TenantResponse;
-import com.smartpos.dto.UpdateTenantRequest;
+import com.smartpos.tenant.dto.request.CreateTenantRequest;
+import com.smartpos.tenant.dto.response.TenantResponse;
+import com.smartpos.tenant.dto.request.UpdateTenantRequest;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,14 +1,14 @@
-package com.smartpos.service.impl;
+package com.smartpos.tenant.service.impl;
 
-import com.smartpos.dto.CreateTenantRequest;
-import com.smartpos.dto.TenantResponse;
-import com.smartpos.dto.UpdateTenantRequest;
-import com.smartpos.entity.Tenant;
-import com.smartpos.entity.TenantStatus;
-import com.smartpos.exception.DuplicateResourceException;
-import com.smartpos.exception.ResourceNotFoundException;
-import com.smartpos.repository.TenantRepository;
-import com.smartpos.service.TenantService;
+import com.smartpos.tenant.dto.request.CreateTenantRequest;
+import com.smartpos.tenant.dto.response.TenantResponse;
+import com.smartpos.tenant.dto.request.UpdateTenantRequest;
+import com.smartpos.tenant.entity.TenantEntity;
+import com.smartpos.tenant.entity.TenantStatus;
+import com.smartpos.common.exception.DuplicateResourceException;
+import com.smartpos.common.exception.ResourceNotFoundException;
+import com.smartpos.tenant.repository.TenantRepository;
+import com.smartpos.tenant.service.TenantService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +30,14 @@ public class TenantServiceImpl implements TenantService {
     public TenantResponse create(CreateTenantRequest request) {
         validateUniqueCreate(request.slug(), request.email());
 
-        Tenant tenant = new Tenant();
-        tenant.setName(request.name());
-        tenant.setSlug(request.slug());
-        tenant.setEmail(request.email());
-        tenant.setPhoneNumber(request.phone());
-        tenant.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
+        TenantEntity tenantEntity = new TenantEntity();
+        tenantEntity.setName(request.name());
+        tenantEntity.setSlug(request.slug());
+        tenantEntity.setEmail(request.email());
+        tenantEntity.setPhoneNumber(request.phone());
+        tenantEntity.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
 
-        return toResponse(tenantRepository.save(tenant));
+        return toResponse(tenantRepository.save(tenantEntity));
     }
 
     @Override
@@ -55,7 +55,7 @@ public class TenantServiceImpl implements TenantService {
     @Override
     @Transactional
     public TenantResponse update(UUID id, UpdateTenantRequest request) {
-        Tenant tenant = findTenant(id);
+        TenantEntity tenantEntity = findTenant(id);
 
         if (tenantRepository.existsBySlugAndIdNot(request.slug(), id)) {
             throw new DuplicateResourceException("Tenant slug already exists: " + request.slug());
@@ -64,13 +64,13 @@ public class TenantServiceImpl implements TenantService {
             throw new DuplicateResourceException("Tenant email already exists: " + request.email());
         }
 
-        tenant.setName(request.name());
-        tenant.setSlug(request.slug());
-        tenant.setEmail(request.email());
-        tenant.setPhoneNumber(request.phone());
-        tenant.setStatus(request.status());
+        tenantEntity.setName(request.name());
+        tenantEntity.setSlug(request.slug());
+        tenantEntity.setEmail(request.email());
+        tenantEntity.setPhoneNumber(request.phone());
+        tenantEntity.setStatus(request.status());
 
-        return toResponse(tenantRepository.save(tenant));
+        return toResponse(tenantRepository.save(tenantEntity));
     }
 
     @Override
@@ -79,7 +79,7 @@ public class TenantServiceImpl implements TenantService {
         tenantRepository.delete(findTenant(id));
     }
 
-    private Tenant findTenant(UUID id) {
+    private TenantEntity findTenant(UUID id) {
         return tenantRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tenant not found: " + id));
     }
@@ -93,16 +93,16 @@ public class TenantServiceImpl implements TenantService {
         }
     }
 
-    private TenantResponse toResponse(Tenant tenant) {
+    private TenantResponse toResponse(TenantEntity tenantEntity) {
         return new TenantResponse(
-                tenant.getId(),
-                tenant.getName(),
-                tenant.getSlug(),
-                tenant.getEmail(),
-                tenant.getPhoneNumber(),
-                tenant.getStatus(),
-                tenant.getCreatedDate(),
-                tenant.getUpdateDate()
+                tenantEntity.getId(),
+                tenantEntity.getName(),
+                tenantEntity.getSlug(),
+                tenantEntity.getEmail(),
+                tenantEntity.getPhoneNumber(),
+                tenantEntity.getStatus(),
+                tenantEntity.getCreatedDate(),
+                tenantEntity.getUpdateDate()
         );
     }
 }

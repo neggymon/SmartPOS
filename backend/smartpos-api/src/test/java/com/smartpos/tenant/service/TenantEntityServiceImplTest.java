@@ -1,11 +1,11 @@
-package com.smartpos.service;
+package com.smartpos.tenant.service;
 
-import com.smartpos.dto.CreateTenantRequest;
-import com.smartpos.entity.Tenant;
-import com.smartpos.exception.DuplicateResourceException;
-import com.smartpos.exception.ResourceNotFoundException;
-import com.smartpos.repository.TenantRepository;
-import com.smartpos.service.impl.TenantServiceImpl;
+import com.smartpos.tenant.dto.request.CreateTenantRequest;
+import com.smartpos.tenant.entity.TenantEntity;
+import com.smartpos.common.exception.DuplicateResourceException;
+import com.smartpos.common.exception.ResourceNotFoundException;
+import com.smartpos.tenant.repository.TenantRepository;
+import com.smartpos.tenant.service.impl.TenantServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class TenantServiceImplTest {
+class TenantEntityServiceImplTest {
 
     @Mock
     private TenantRepository tenantRepository;
@@ -38,17 +38,17 @@ class TenantServiceImplTest {
     void createTenant() {
         CreateTenantRequest request = new CreateTenantRequest(
                 "Acme", "acme", "admin@acme.example", "123", null);
-        Tenant saved = new Tenant();
+        TenantEntity saved = new TenantEntity();
         saved.setId(UUID.randomUUID());
         saved.setName(request.name());
         saved.setSlug(request.slug());
         saved.setEmail(request.email());
         saved.setPhoneNumber(request.phone());
 
-        when(tenantRepository.save(any(Tenant.class))).thenReturn(saved);
+        when(tenantRepository.save(any(TenantEntity.class))).thenReturn(saved);
 
         assertEquals("acme", tenantService.create(request).slug());
-        verify(tenantRepository).save(any(Tenant.class));
+        verify(tenantRepository).save(any(TenantEntity.class));
     }
 
     @Test
