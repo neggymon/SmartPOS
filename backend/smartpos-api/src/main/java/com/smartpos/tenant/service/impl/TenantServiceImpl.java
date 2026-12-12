@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -29,13 +30,15 @@ public class TenantServiceImpl implements TenantService {
     @Override
     @Transactional
     public TenantResponse create(CreateTenantRequest request) {
-        validateUniqueCreate(request.slug(), request.email());
+        String slug = normalizeSlug(request.slug());
+        String email = normalizeEmail(request.email());
+        validateUniqueCreate(slug, email);
 
         TenantEntity tenant = new TenantEntity();
-        tenant.setName(request.name());
-        tenant.setSlug(request.slug());
-        tenant.setEmail(request.email());
-        tenant.setPhone(request.phone());
+        tenant.setName(request.name().trim());
+        tenant.setSlug(slug);
+        tenant.setEmail(email);
+        tenant.setPhone(normalizePhone(request.phone()));
         tenant.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
 
         try {
@@ -62,18 +65,20 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public TenantResponse update(UUID id, UpdateTenantRequest request) {
         TenantEntity tenantEntity = findTenant(id);
+        String slug = normalizeSlug(request.slug());
+        String email = normalizeEmail(request.email());
 
-        if (tenantRepository.existsBySlugAndIdNot(request.slug(), id)) {
-            throw new DuplicateResourceException("Tenant slug already exists: " + request.slug());
+        if (tenantRepository.existsBySlugAndIdNot(slug, id)) {
+            throw new DuplicateResourceException("Tenant slug already exists: " + slug);
         }
-        if (tenantRepository.existsByEmailAndIdNot(request.email(), id)) {
-            throw new DuplicateResourceException("Tenant email already exists: " + request.email());
+        if (tenantRepository.existsByEmailAndIdNot(email, id)) {
+            throw new DuplicateResourceException("Tenant email already exists: " + email);
         }
 
-        tenantEntity.setName(request.name());
-        tenantEntity.setSlug(request.slug());
-        tenantEntity.setEmail(request.email());
-        tenantEntity.setPhone(request.phone());
+        tenantEntity.setName(request.name().trim());
+        tenantEntity.setSlug(slug);
+        tenantEntity.setEmail(email);
+        tenantEntity.setPhone(normalizePhone(request.phone()));
         tenantEntity.setStatus(request.status());
 
         try {
@@ -102,6 +107,18 @@ public class TenantServiceImpl implements TenantService {
         if (tenantRepository.existsByEmail(email)) {
             throw new DuplicateResourceException("Tenant email already exists: " + email);
         }
+    }
+
+    private static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizeSlug(String slug) {
+        return slug.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizePhone(String phone) {
+        return (phone == null || phone.isBlank()) ? null : phone.trim();
     }
 
     private TenantResponse toResponse(TenantEntity tenantEntity) {
