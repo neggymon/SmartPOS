@@ -12,6 +12,7 @@ import com.smartpos.tenant.service.impl.TenantServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,7 +40,7 @@ class TenantServiceImplTest {
     @Test
     void createTenant() {
         CreateTenantRequest request = new CreateTenantRequest(
-                "Acme", "acme", "admin@acme.example", "123", null);
+                "Acme", "acme", "admin@acme.example", "123");
         TenantEntity saved = new TenantEntity();
         saved.setId(UUID.randomUUID());
         saved.setName(request.name());
@@ -56,7 +57,7 @@ class TenantServiceImplTest {
     @Test
     void createRejectsDuplicateSlug() {
         CreateTenantRequest request = new CreateTenantRequest(
-                "Acme", "acme", "admin@acme.example", null, null);
+                "Acme", "acme", "admin@acme.example", null);
         when(tenantRepository.existsBySlug("acme")).thenReturn(true);
 
         assertThrows(DuplicateResourceException.class, () -> tenantService.create(request));
@@ -65,7 +66,7 @@ class TenantServiceImplTest {
     @Test
     void createRejectsDuplicateEmail() {
         CreateTenantRequest request = new CreateTenantRequest(
-                "Acme", "acme", "admin@acme.example", null, null);
+                "Acme", "acme", "admin@acme.example", null);
         when(tenantRepository.existsByEmail("admin@acme.example")).thenReturn(true);
 
         assertThrows(DuplicateResourceException.class, () -> tenantService.create(request));
@@ -75,7 +76,7 @@ class TenantServiceImplTest {
     @Test
     void createTranslatesDatabaseConstraintViolationToDuplicate() {
         CreateTenantRequest request = new CreateTenantRequest(
-                "Acme", "acme", "admin@acme.example", null, null);
+                "Acme", "acme", "admin@acme.example", null);
         when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
                 .thenThrow(new DataIntegrityViolationException("uk_tenants_slug"));
 
@@ -93,7 +94,7 @@ class TenantServiceImplTest {
     @Test
     void createNormalizesInputBeforeCheckingAndSaving() {
         CreateTenantRequest request = new CreateTenantRequest(
-                "  Acme  ", "ACME", "  Admin@Acme.Example ", "   ", null);
+                "  Acme  ", "ACME", "  Admin@Acme.Example ", "   ");
         when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -113,8 +114,38 @@ class TenantServiceImplTest {
         when(tenantRepository.findById(id)).thenReturn(Optional.of(new TenantEntity()));
         when(tenantRepository.existsByEmailAndIdNot("admin@acme.example", id)).thenReturn(true);
         UpdateTenantRequest request = new UpdateTenantRequest(
-                "Acme", "acme", "Admin@Acme.Example", null, TenantStatus.ACTIVE);
+                "Acme", "Admin@Acme.Example", null);
 
         assertThrows(DuplicateResourceException.class, () -> tenantService.update(id, request));
+    }
+
+    @Test
+    void createAlwaysStartsActive() {
+        when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        tenantService.create(new CreateTenantRequest("Acme", "acme", "admin@acme.example", null));
+
+        ArgumentCaptor<TenantEntity> captor = ArgumentCaptor.forClass(TenantEntity.class);
+        verify(tenantRepository).saveAndFlush(captor.capture());
+        assertEquals(TenantStatus.ACTIVE, captor.getValue().getStatus());
+    }
+
+    @Test
+    void updateKeepsSlugAndStatus() {
+        UUID id = UUID.randomUUID();
+        TenantEntity existing = new TenantEntity();
+        existing.setSlug("acme");
+        existing.setStatus(TenantStatus.SUSPENDED);
+        when(tenantRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TenantResponse response = tenantService.update(id,
+                new UpdateTenantRequest("New Name", "new@acme.example", null));
+
+        assertEquals("acme", response.slug());
+        assertEquals(TenantStatus.SUSPENDED, response.status());
+        assertEquals("New Name", response.name());
     }
 }

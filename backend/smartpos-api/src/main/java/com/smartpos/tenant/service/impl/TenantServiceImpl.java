@@ -39,7 +39,7 @@ public class TenantServiceImpl implements TenantService {
         tenant.setSlug(slug);
         tenant.setEmail(email);
         tenant.setPhone(normalizePhone(request.phone()));
-        tenant.setStatus(request.status() == null ? TenantStatus.ACTIVE : request.status());
+        tenant.setStatus(TenantStatus.ACTIVE);
 
         try {
             return toResponse(tenantRepository.saveAndFlush(tenant));
@@ -65,21 +65,15 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public TenantResponse update(UUID id, UpdateTenantRequest request) {
         TenantEntity tenantEntity = findTenant(id);
-        String slug = normalizeSlug(request.slug());
         String email = normalizeEmail(request.email());
 
-        if (tenantRepository.existsBySlugAndIdNot(slug, id)) {
-            throw new DuplicateResourceException("Tenant slug already exists: " + slug);
-        }
         if (tenantRepository.existsByEmailAndIdNot(email, id)) {
             throw new DuplicateResourceException("Tenant email already exists: " + email);
         }
 
         tenantEntity.setName(request.name().trim());
-        tenantEntity.setSlug(slug);
         tenantEntity.setEmail(email);
         tenantEntity.setPhone(normalizePhone(request.phone()));
-        tenantEntity.setStatus(request.status());
 
         try {
             return toResponse(tenantRepository.saveAndFlush(tenantEntity));
@@ -87,12 +81,6 @@ public class TenantServiceImpl implements TenantService {
             // Lost a race with a concurrent request: the DB unique constraint is the real guard.
             throw new DuplicateResourceException("Tenant slug or email already exists");
         }
-    }
-
-    @Override
-    @Transactional
-    public void delete(UUID id) {
-        tenantRepository.delete(findTenant(id));
     }
 
     private TenantEntity findTenant(UUID id) {

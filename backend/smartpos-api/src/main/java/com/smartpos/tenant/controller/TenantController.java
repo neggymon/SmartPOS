@@ -50,9 +50,4 @@ public class TenantController {
         return tenantService.update(id, request);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        tenantService.delete(id);
-        return ResponseEntity.noContent().build();
-    }
 }

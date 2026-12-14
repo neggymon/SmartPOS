@@ -15,6 +15,4 @@ public interface TenantService {
     TenantResponse findById(UUID id);
 
     TenantResponse update(UUID id, UpdateTenantRequest request);
-
-    void delete(UUID id);
 }
