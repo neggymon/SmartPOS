@@ -1,5 +1,6 @@
 package com.smartpos.tenant.service;
 
+import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
 import com.smartpos.tenant.dto.request.UpdateTenantRequest;
@@ -15,4 +16,6 @@ public interface TenantService {
     TenantResponse findById(UUID id);
 
     TenantResponse update(UUID id, UpdateTenantRequest request);
+
+    TenantResponse changeStatus(UUID id, ChangeTenantStatusRequest request, String changedBy);
 }

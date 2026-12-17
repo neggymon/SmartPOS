@@ -1,5 +1,6 @@
 package com.smartpos.tenant.controller;
 
+import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
 import com.smartpos.tenant.dto.request.UpdateTenantRequest;
@@ -7,15 +8,9 @@ import com.smartpos.tenant.service.TenantService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,6 +43,13 @@ public class TenantController {
     public TenantResponse update(@PathVariable UUID id,
                                  @Valid @RequestBody UpdateTenantRequest request) {
         return tenantService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/status")
+    public TenantResponse changeStatus(@PathVariable UUID id,
+                                       @Valid @RequestBody ChangeTenantStatusRequest request,
+                                       Principal principal) {
+        return tenantService.changeStatus(id, request, principal.getName());
     }
 
 }

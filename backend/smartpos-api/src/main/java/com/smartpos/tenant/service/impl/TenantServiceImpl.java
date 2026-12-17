@@ -1,5 +1,7 @@
 package com.smartpos.tenant.service.impl;
 
+import com.smartpos.common.exception.InvalidStatusTransitionException;
+import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
 import com.smartpos.tenant.dto.request.UpdateTenantRequest;
@@ -7,7 +9,9 @@ import com.smartpos.tenant.entity.TenantEntity;
 import com.smartpos.tenant.entity.TenantStatus;
 import com.smartpos.common.exception.DuplicateResourceException;
 import com.smartpos.common.exception.ResourceNotFoundException;
+import com.smartpos.tenant.entity.TenantStatusHistoryEntity;
 import com.smartpos.tenant.repository.TenantRepository;
+import com.smartpos.tenant.repository.TenantStatusHistoryRepository;
 import com.smartpos.tenant.service.TenantService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -22,9 +26,12 @@ import java.util.UUID;
 public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
+    private final TenantStatusHistoryRepository statusHistoryRepository;
 
-    public TenantServiceImpl(TenantRepository tenantRepository) {
+    public TenantServiceImpl(TenantRepository tenantRepository,
+                             TenantStatusHistoryRepository statusHistoryRepository) {
         this.tenantRepository = tenantRepository;
+        this.statusHistoryRepository = statusHistoryRepository;
     }
 
     @Override
@@ -81,6 +88,35 @@ public class TenantServiceImpl implements TenantService {
             // Lost a race with a concurrent request: the DB unique constraint is the real guard.
             throw new DuplicateResourceException("Tenant slug or email already exists");
         }
+    }
+
+    @Override
+    @Transactional
+    public TenantResponse changeStatus(UUID id, ChangeTenantStatusRequest request, String changedBy) {
+        TenantEntity tenant = findTenant(id);
+        TenantStatus from = tenant.getStatus();
+        TenantStatus to = request.status();
+
+        if (from == to) {
+            return toResponse(tenant); // idempotent: a retry succeeds without a new history row
+        }
+        if (!from.canTransitionTo(to)) {
+            throw new InvalidStatusTransitionException(
+                    "Cannot change tenant status from " + from + " to " + to);
+        }
+
+        tenant.setStatus(to);
+        TenantEntity saved = tenantRepository.saveAndFlush(tenant);
+
+        TenantStatusHistoryEntity history = new TenantStatusHistoryEntity();
+        history.setTenantId(saved.getId());
+        history.setFromStatus(from);
+        history.setToStatus(to);
+        history.setReason(request.reason().trim());
+        history.setChangedBy(changedBy);
+        statusHistoryRepository.save(history);
+
+        return toResponse(saved);
     }
 
     private TenantEntity findTenant(UUID id) {

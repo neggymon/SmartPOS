@@ -1,5 +1,7 @@
 package com.smartpos.tenant.service;
 
+import com.smartpos.common.exception.InvalidStatusTransitionException;
+import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.request.UpdateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
@@ -7,7 +9,9 @@ import com.smartpos.tenant.entity.TenantEntity;
 import com.smartpos.common.exception.DuplicateResourceException;
 import com.smartpos.common.exception.ResourceNotFoundException;
 import com.smartpos.tenant.entity.TenantStatus;
+import com.smartpos.tenant.entity.TenantStatusHistoryEntity;
 import com.smartpos.tenant.repository.TenantRepository;
+import com.smartpos.tenant.repository.TenantStatusHistoryRepository;
 import com.smartpos.tenant.service.impl.TenantServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,11 +34,14 @@ class TenantServiceImplTest {
     @Mock
     private TenantRepository tenantRepository;
 
+    @Mock
+    private TenantStatusHistoryRepository statusHistoryRepository;
+
     private TenantServiceImpl tenantService;
 
     @BeforeEach
     void setUp() {
-        tenantService = new TenantServiceImpl(tenantRepository);
+        tenantService = new TenantServiceImpl(tenantRepository, statusHistoryRepository);
     }
 
     @Test
@@ -147,5 +154,66 @@ class TenantServiceImplTest {
         assertEquals("acme", response.slug());
         assertEquals(TenantStatus.SUSPENDED, response.status());
         assertEquals("New Name", response.name());
+    }
+
+    @Test
+    void changeStatusRecordsHistory() {
+        UUID id = UUID.randomUUID();
+        TenantEntity tenant = new TenantEntity();
+        tenant.setId(id);
+        tenant.setStatus(TenantStatus.ACTIVE);
+        when(tenantRepository.findById(id)).thenReturn(Optional.of(tenant));
+        when(tenantRepository.saveAndFlush(any(TenantEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TenantResponse response = tenantService.changeStatus(id,
+                new ChangeTenantStatusRequest(TenantStatus.SUSPENDED, " Unpaid invoice "), "tenant-admin");
+
+        assertEquals(TenantStatus.SUSPENDED, response.status());
+        ArgumentCaptor<TenantStatusHistoryEntity> captor =
+                ArgumentCaptor.forClass(TenantStatusHistoryEntity.class);
+        verify(statusHistoryRepository).save(captor.capture());
+        assertEquals(TenantStatus.ACTIVE, captor.getValue().getFromStatus());
+        assertEquals(TenantStatus.SUSPENDED, captor.getValue().getToStatus());
+        assertEquals("Unpaid invoice", captor.getValue().getReason());
+        assertEquals("tenant-admin", captor.getValue().getChangedBy());
+    }
+
+    @Test
+    void changeStatusRejectsInvalidTransition() {
+        UUID id = UUID.randomUUID();
+        TenantEntity tenant = new TenantEntity();
+        tenant.setStatus(TenantStatus.SUSPENDED);
+        when(tenantRepository.findById(id)).thenReturn(Optional.of(tenant));
+
+        assertThrows(InvalidStatusTransitionException.class, () -> tenantService.changeStatus(id,
+                new ChangeTenantStatusRequest(TenantStatus.INACTIVE, "Try to bypass"), "tenant-admin"));
+
+        verify(tenantRepository, never()).saveAndFlush(any());
+        verify(statusHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void changeStatusToSameStatusIsANoOp() {
+        UUID id = UUID.randomUUID();
+        TenantEntity tenant = new TenantEntity();
+        tenant.setStatus(TenantStatus.ACTIVE);
+        when(tenantRepository.findById(id)).thenReturn(Optional.of(tenant));
+
+        TenantResponse response = tenantService.changeStatus(id,
+                new ChangeTenantStatusRequest(TenantStatus.ACTIVE, "Retry"), "tenant-admin");
+
+        assertEquals(TenantStatus.ACTIVE, response.status());
+        verify(tenantRepository, never()).saveAndFlush(any());
+        verify(statusHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void changeStatusRejectsMissingTenant() {
+        UUID id = UUID.randomUUID();
+        when(tenantRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> tenantService.changeStatus(id,
+                new ChangeTenantStatusRequest(TenantStatus.INACTIVE, "Closed"), "tenant-admin"));
     }
 }

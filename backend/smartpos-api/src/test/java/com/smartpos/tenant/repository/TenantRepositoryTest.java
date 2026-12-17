@@ -62,6 +62,17 @@ class TenantRepositoryTest {
                 () -> tenantRepository.saveAndFlush(newTenant("acme", "b@acme.example")));
     }
 
+    @Test
+    void versionStartsAtZeroAndIncrementsOnUpdate() {
+        TenantEntity saved = tenantRepository.saveAndFlush(newTenant("versioned", "v@example.com"));
+        assertEquals(0L, saved.getVersion());
+
+        saved.setName("Renamed");
+        TenantEntity updated = tenantRepository.saveAndFlush(saved);
+
+        assertEquals(1L, updated.getVersion());
+    }
+
     private TenantEntity newTenant(String slug, String email) {
         TenantEntity t = new TenantEntity();
         t.setName("Acme");

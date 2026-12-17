@@ -1,8 +1,10 @@
 package com.smartpos.tenant.controller;
 
+import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
 import com.smartpos.common.exception.GlobalExceptionHandler;
+import com.smartpos.tenant.entity.TenantStatus;
 import com.smartpos.tenant.service.TenantService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,10 +18,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,5 +71,29 @@ class TenantControllerTest {
     void deleteIsNotSupported() throws Exception {
         mockMvc.perform(delete("/api/tenants/" + UUID.randomUUID()))
                 .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void changeStatusReturns200() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(tenantService.changeStatus(eq(id), any(ChangeTenantStatusRequest.class), eq("tester")))
+                .thenReturn(new TenantResponse(id, "Acme", "acme", "admin@acme.example", null,
+                        TenantStatus.SUSPENDED, null, null));
+
+        mockMvc.perform(patch("/api/tenants/" + id + "/status")
+                        .principal(() -> "tester")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SUSPENDED\",\"reason\":\"Unpaid invoice\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUSPENDED"));
+    }
+
+    @Test
+    void changeStatusWithoutReasonReturns400() throws Exception {
+        mockMvc.perform(patch("/api/tenants/" + UUID.randomUUID() + "/status")
+                        .principal(() -> "tester")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SUSPENDED\"}"))
+                .andExpect(status().isBadRequest());
     }
 }
