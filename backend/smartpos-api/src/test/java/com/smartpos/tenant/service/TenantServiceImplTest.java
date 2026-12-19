@@ -11,6 +11,7 @@ import com.smartpos.common.exception.DuplicateResourceException;
 import com.smartpos.common.exception.ResourceNotFoundException;
 import com.smartpos.tenant.entity.TenantStatus;
 import com.smartpos.tenant.entity.TenantStatusHistoryEntity;
+import com.smartpos.tenant.mapper.TenantMapper;
 import com.smartpos.tenant.repository.TenantRepository;
 import com.smartpos.tenant.repository.TenantStatusHistoryRepository;
 import com.smartpos.tenant.service.impl.TenantServiceImpl;
@@ -44,7 +45,7 @@ class TenantServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        tenantService = new TenantServiceImpl(tenantRepository, statusHistoryRepository);
+        tenantService = new TenantServiceImpl(tenantRepository, statusHistoryRepository, new TenantMapper());
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.smartpos.tenant.entity.TenantStatus;
 import com.smartpos.common.exception.DuplicateResourceException;
 import com.smartpos.common.exception.ResourceNotFoundException;
 import com.smartpos.tenant.entity.TenantStatusHistoryEntity;
+import com.smartpos.tenant.mapper.TenantMapper;
 import com.smartpos.tenant.repository.TenantRepository;
 import com.smartpos.tenant.repository.TenantStatusHistoryRepository;
 import com.smartpos.tenant.service.TenantService;
@@ -30,13 +31,16 @@ public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
     private final TenantStatusHistoryRepository statusHistoryRepository;
+    private final TenantMapper tenantMapper;
 
     private static final int MAX_PAGE_SIZE = 100;
 
     public TenantServiceImpl(TenantRepository tenantRepository,
-                             TenantStatusHistoryRepository statusHistoryRepository) {
+                             TenantStatusHistoryRepository statusHistoryRepository,
+                             TenantMapper tenantMapper) {
         this.tenantRepository = tenantRepository;
         this.statusHistoryRepository = statusHistoryRepository;
+        this.tenantMapper = tenantMapper;
     }
 
     @Override
