@@ -6,8 +6,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -80,5 +86,22 @@ class TenantRepositoryTest {
         t.setEmail(email);
         t.setStatus(TenantStatus.ACTIVE);
         return t;
+    }
+
+    @Test
+    void pagesTenantsWithoutOverlapAndWithTotals() {
+        tenantRepository.saveAndFlush(newTenant("page-a", "pa@example.com"));
+        tenantRepository.saveAndFlush(newTenant("page-b", "pb@example.com"));
+        tenantRepository.saveAndFlush(newTenant("page-c", "pc@example.com"));
+
+        Page<TenantEntity> first = tenantRepository.findAll(PageRequest.of(0, 2, Sort.by("name", "id")));
+        Page<TenantEntity> second = tenantRepository.findAll(PageRequest.of(1, 2, Sort.by("name", "id")));
+
+        assertEquals(2, first.getContent().size());
+        assertEquals(1, second.getContent().size());
+        assertEquals(3, first.getTotalElements());
+        assertEquals(2, first.getTotalPages());
+        Set<UUID> firstIds = first.stream().map(TenantEntity::getId).collect(Collectors.toSet());
+        assertTrue(second.stream().noneMatch(t -> firstIds.contains(t.getId())));
     }
 }

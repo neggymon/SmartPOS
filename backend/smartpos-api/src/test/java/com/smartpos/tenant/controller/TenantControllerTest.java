@@ -1,5 +1,6 @@
 package com.smartpos.tenant.controller;
 
+import com.smartpos.common.response.PageResponse;
 import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
@@ -15,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -94,6 +96,32 @@ class TenantControllerTest {
                         .principal(() -> "tester")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"SUSPENDED\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void findAllReturnsPageWithDefaults() throws Exception {
+        when(tenantService.findAll(0, 20)).thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/tenants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void findAllPassesPageAndSizeParameters() throws Exception {
+        when(tenantService.findAll(2, 5)).thenReturn(new PageResponse<>(List.of(), 2, 5, 0, 0));
+
+        mockMvc.perform(get("/api/tenants").param("page", "2").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2));
+    }
+
+    @Test
+    void findAllWithNonNumericPageReturns400() throws Exception {
+        mockMvc.perform(get("/api/tenants").param("page", "abc"))
                 .andExpect(status().isBadRequest());
     }
 }

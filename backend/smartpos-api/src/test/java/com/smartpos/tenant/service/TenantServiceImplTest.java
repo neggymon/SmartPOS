@@ -1,6 +1,7 @@
 package com.smartpos.tenant.service;
 
 import com.smartpos.common.exception.InvalidStatusTransitionException;
+import com.smartpos.common.response.PageResponse;
 import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.request.UpdateTenantRequest;
@@ -20,7 +21,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.*;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -215,5 +218,47 @@ class TenantServiceImplTest {
 
         assertThrows(ResourceNotFoundException.class, () -> tenantService.changeStatus(id,
                 new ChangeTenantStatusRequest(TenantStatus.INACTIVE, "Closed"), "tenant-admin"));
+    }
+
+    @Test
+    void findAllClampsPageAndSizeAndUsesStableSort() {
+        when(tenantRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        tenantService.findAll(-5, 1000);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(tenantRepository).findAll(captor.capture());
+        assertEquals(0, captor.getValue().getPageNumber());
+        assertEquals(100, captor.getValue().getPageSize());
+        assertEquals(Sort.by("name", "id"), captor.getValue().getSort());
+    }
+
+    @Test
+    void findAllRaisesZeroSizeToOne() {
+        when(tenantRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        tenantService.findAll(0, 0);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(tenantRepository).findAll(captor.capture());
+        assertEquals(1, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void findAllMapsEntitiesToResponses() {
+        TenantEntity tenant = new TenantEntity();
+        tenant.setId(UUID.randomUUID());
+        tenant.setName("Acme");
+        tenant.setSlug("acme");
+        tenant.setEmail("admin@acme.example");
+        tenant.setStatus(TenantStatus.ACTIVE);
+        when(tenantRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(tenant), PageRequest.of(0, 20), 1));
+
+        PageResponse<TenantResponse> response = tenantService.findAll(0, 20);
+
+        assertEquals(1, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertEquals("acme", response.content().get(0).slug());
     }
 }

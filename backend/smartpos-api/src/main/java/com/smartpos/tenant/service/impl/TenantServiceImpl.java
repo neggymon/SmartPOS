@@ -1,6 +1,7 @@
 package com.smartpos.tenant.service.impl;
 
 import com.smartpos.common.exception.InvalidStatusTransitionException;
+import com.smartpos.common.response.PageResponse;
 import com.smartpos.tenant.dto.request.ChangeTenantStatusRequest;
 import com.smartpos.tenant.dto.request.CreateTenantRequest;
 import com.smartpos.tenant.dto.response.TenantResponse;
@@ -14,10 +15,12 @@ import com.smartpos.tenant.repository.TenantRepository;
 import com.smartpos.tenant.repository.TenantStatusHistoryRepository;
 import com.smartpos.tenant.service.TenantService;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -27,6 +30,8 @@ public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
     private final TenantStatusHistoryRepository statusHistoryRepository;
+
+    private static final int MAX_PAGE_SIZE = 100;
 
     public TenantServiceImpl(TenantRepository tenantRepository,
                              TenantStatusHistoryRepository statusHistoryRepository) {
@@ -57,10 +62,11 @@ public class TenantServiceImpl implements TenantService {
     }
 
     @Override
-    public List<TenantResponse> findAll() {
-        return tenantRepository.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public PageResponse<TenantResponse> findAll(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("name", "id"));
+        return PageResponse.from(tenantRepository.findAll(pageable).map(this::toResponse));
     }
 
     @Override
